@@ -81,8 +81,11 @@ def match_payments_simple(arenda_df: pd.DataFrame, bank_path: str) -> pd.DataFra
                     break
 
             break
+        
+        today = pd.Timestamp.today().normalize()
 
         if pd.notna(payment_dt):
+            # корректируем ожидание под длину месяца
             last_day = monthrange(payment_dt.year, payment_dt.month)[1]
             expected_day = min(due_date.day, last_day)
             expected_date = pd.Timestamp(payment_dt.year, payment_dt.month, expected_day)
@@ -91,7 +94,14 @@ def match_payments_simple(arenda_df: pd.DataFrame, bank_path: str) -> pd.DataFra
             else:
                 status = 'Просрочен'
         else:
-            status = 'Просрочен'
+            # если платежа нет — сравниваем с текущей датой
+            last_day = monthrange(today.year, today.month)[1]
+            expected_day = min(due_date.day, last_day)
+            expected_date = pd.Timestamp(today.year, today.month, expected_day)
+            if today <= expected_date + timedelta(days=3):
+                status = 'Срок не наступил'
+            else:
+                status = 'Просрочен'
 
         results.append({
             'garage':       garage,
@@ -115,7 +125,7 @@ def export_to_excel(df: pd.DataFrame):
         "B": 30,  # due_date
         "C": 10,  # amount
         "D": 30,  # payment_date
-        "E": 12,  # status
+        "E": 30,  # status
     }
 
     for col, width in column_widths.items():
