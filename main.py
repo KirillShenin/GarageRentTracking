@@ -40,7 +40,6 @@ def match_payments_simple(arenda_df: pd.DataFrame, bank_path: str) -> pd.DataFra
       - возвращает DataFrame с колонками:
         ['garage','due_date','amount','payment_date','status']
     """
-    # Считаем весь лист без заголовков
     raw = pd.read_excel(bank_path, header=None, dtype=str)
     results = []
 
@@ -50,9 +49,7 @@ def match_payments_simple(arenda_df: pd.DataFrame, bank_path: str) -> pd.DataFra
         target_amt = round(float(ar['amount']), 2)
         payment_dt = pd.NaT
 
-        # Пробегаем по строкам выписки
         for _, bank_row in raw.iterrows():
-            # сначала ищем ячейку с нужной суммой
             found = False
             for cell in bank_row:
                 if isinstance(cell, str):
@@ -68,8 +65,6 @@ def match_payments_simple(arenda_df: pd.DataFrame, bank_path: str) -> pd.DataFra
                         continue
             if not found:
                 continue
-
-            # если нашли сумму, ищем в той же строке дату
             for cell in bank_row:
                 if isinstance(cell, str):
                     match = date_pattern.search(cell)
@@ -85,11 +80,9 @@ def match_payments_simple(arenda_df: pd.DataFrame, bank_path: str) -> pd.DataFra
                     payment_dt = cell
                     break
 
-            break  # не ищем дальше по строкам
+            break
 
-        # 🔁 Новая логика статуса
         if pd.notna(payment_dt):
-            # корректируем день оплаты под конец месяца
             last_day = monthrange(payment_dt.year, payment_dt.month)[1]
             expected_day = min(due_date.day, last_day)
             expected_date = pd.Timestamp(payment_dt.year, payment_dt.month, expected_day)
@@ -114,11 +107,9 @@ def export_to_excel(df: pd.DataFrame):
     filename = f'result_{datetime.now().strftime("%Y-%m-%d")}.xlsx'
     df.to_excel(filename, index=False)
 
-    # Открываем файл и расширяем колонки
     wb = load_workbook(filename)
     ws = wb.active
 
-    # Примерные ширины под значения
     column_widths = {
         "A": 10,  # garage
         "B": 30,  # due_date
@@ -138,7 +129,7 @@ class RentCheckerApp:
         self.root = root
         self.root.title("Проверка оплат аренды")
         self.center_window(420, 280)
-        self.root.configure(bg="#f7f7f7")  # светло-серый фон
+        self.root.configure(bg="#f7f7f7")
 
         self.arenda_file = None
         self.bank_file = None
